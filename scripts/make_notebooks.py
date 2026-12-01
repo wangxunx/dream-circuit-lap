@@ -126,19 +126,24 @@ else:
 
 EDIT_MODELS_CODE = """
 DOWNLOAD = False  # NOTE
-for folder, name in (("diffusion_models", "qwen_image_2.1_int8_convrot.safetensors"),
-                     ("text_encoders", "qwen3vl_8b_int8_convrot.safetensors"),
-                     ("vae", "qwen_image_2.1_vae_bf16.safetensors")):
-    dst = COMFY / "models" / folder / name
-    if dst.exists():
-        print("found", dst)
-    elif DOWNLOAD:
-        part = dst.with_name(name + ".part")
-        urllib.request.urlretrieve(f"https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/{folder}/{name}", part)
-        part.rename(dst)
-        print("downloaded", dst)
-    else:
-        print("missing", dst)
+# the course's cloud image: the platform's pre-loaded models, or a download into the workspace (kept across restarts)
+FETCH = "/opt/dream-circuit-lap/fetch_models.sh"
+if os.path.isfile(FETCH):
+    !sh {FETCH} {"" if DOWNLOAD else "--check"}
+else:
+    for folder, name in (("diffusion_models", "qwen_image_2.1_int8_convrot.safetensors"),
+                         ("text_encoders", "qwen3vl_8b_int8_convrot.safetensors"),
+                         ("vae", "qwen_image_2.1_vae_bf16.safetensors")):
+        dst = COMFY / "models" / folder / name
+        if dst.exists():
+            print("found", dst)
+        elif DOWNLOAD:
+            part = dst.with_name(name + ".part")
+            urllib.request.urlretrieve(f"https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/{folder}/{name}", part)
+            part.rename(dst)
+            print("downloaded", dst)
+        else:
+            print("missing", dst)
 """
 
 LOCAL = [
@@ -568,7 +573,7 @@ show(*[COMFY / "input" / f"dream7_K{i}.png" for i in range(8)], width=300)
 
 路线 B：
 
-1. 运行下一格检查模型：都显示 `found` 就直接进行下一步；有 `missing` 时把 `DOWNLOAD` 改成 `True` 再运行，下载缺的模型，然后重启 ComfyUI 或刷新页面。
+1. 运行下一格检查模型：都显示 `found` 就直接进行下一步；有 `missing` 时把 `DOWNLOAD` 改成 `True` 再运行，下载缺的模型，然后重启 ComfyUI 或刷新页面。在本课程的云端镜像里，平台预置了模型时直接显示 `found`；否则模型下载到 workspace（约 17 GB，需要几分钟），重启实例后不用重新下载。
 2. 先刷新一次浏览器页面（F5），否则刚复制进 `input/` 的关键帧所在的 Load Image 节点会显示红框。然后打开 `dream7_keyframes_edit`，点 Run：以 K3 为参考，把 K0–K2、K4–K7 的车改成 K3 那辆。
 3. 逐张检查：车和 K3 是同一辆、机位一致，路面走向、红车、看台这些场景没被改掉。不行就补一句指令或换 KSampler 的 seed 再运行。
 4. 满意后回到这里运行再下一格（挑选格），编辑结果会覆盖 `input/` 里的关键帧，然后刷新页面。
@@ -590,7 +595,7 @@ The edit runs the local Qwen Image 2.1 model (about 17 GB, needs a GPU).
 
 Route B:
 
-1. Run the next cell to check the models: if all show `found`, go straight to the next step; if any show `missing`, set `DOWNLOAD` to `True`, run it again to download them, then restart ComfyUI or reload the page.
+1. Run the next cell to check the models: if all show `found`, go straight to the next step; if any show `missing`, set `DOWNLOAD` to `True`, run it again to download them, then restart ComfyUI or reload the page. On this course's cloud image they show `found` right away when the platform provides them pre-loaded; otherwise they are downloaded into the workspace (about 17 GB, a few minutes) and kept across restarts.
 2. Reload the page (F5) first, otherwise the Load Image nodes for the keyframes just copied into `input/` show a red outline. Then open `dream7_keyframes_edit` and click Run: with K3 as the reference, the car in K0–K2 and K4–K7 becomes K3's car.
 3. Check each one: the same car as K3 at the same camera height, with the road, the red car and the grandstands unchanged. If one is off, add a sentence to its instruction or change the KSampler seed and run again.
 4. When you are happy, come back and run the cell after next (the picker): the edits overwrite the keyframes in `input/`. Then reload the page.
